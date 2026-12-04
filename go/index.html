@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Opening your messages…</title>
+<style>
+  :root { --ever:#0E5E63; --cream:#E6F5F3; --ink:#1F3B3A; --soft:#4F6B69; --gold:#E07A5F; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; background:var(--cream); color:var(--ink);
+         font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+         display:flex; align-items:center; justify-content:center; padding:24px; }
+  .card { width:100%; max-width:420px; background:#fff; border-radius:18px; padding:28px 24px;
+          box-shadow:0 8px 30px rgba(14,94,99,.14); }
+  .eyebrow { font-size:12px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--gold); margin:0 0 8px; }
+  h1 { font-size:22px; margin:0 0 6px; color:var(--ever); }
+  .to { margin:0 0 18px; color:var(--soft); font-size:15px; }
+  .msg { background:var(--cream); border-radius:12px; padding:14px 16px; font-size:16px; line-height:1.45; margin:0 0 20px; white-space:pre-wrap; }
+  a.btn, button { display:block; width:100%; text-align:center; font-size:18px; font-weight:700; padding:16px; border-radius:12px;
+          border:0; margin:0 0 12px; text-decoration:none; cursor:pointer; }
+  a.btn { background:var(--ever); color:#fff; }
+  button { background:#fff; color:var(--ever); border:2px solid var(--ever); }
+  .note { font-size:13px; color:var(--soft); text-align:center; margin:8px 0 0; }
+  .hide { display:none; }
+</style>
+</head>
+<body>
+<main class="card">
+  <p class="eyebrow">Quote Follow-Up System</p>
+  <h1 id="title">Opening your messages…</h1>
+  <p class="to" id="to"></p>
+  <p class="msg hide" id="msg"></p>
+  <a class="btn" id="go" href="#">Open Messages</a>
+  <button id="copy" class="hide" type="button">Copy message</button>
+  <p class="note" id="note">If nothing opens, tap the button above. Then come back to your sheet.</p>
+</main>
+<script>
+  // Everything stays on this phone: the number and message travel after the "#",
+  // which browsers never send to the server. Nothing is stored or logged.
+  (function () {
+    var p = {};
+    location.hash.replace(/^#/, "").split("&").forEach(function (kv) {
+      var i = kv.indexOf("=");
+      if (i > 0) p[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1).replace(/\+/g, " "));
+    });
+    var clean = function (n) { return (n || "").replace(/[^0-9+]/g, ""); };
+    var pretty = function (n) {
+      var d = n.replace(/\D/g, "");
+      if (d.length === 11 && d[0] === "1") d = d.slice(1);
+      return d.length === 10 ? "(" + d.slice(0,3) + ") " + d.slice(3,6) + "-" + d.slice(6) : n;
+    };
+    var go = document.getElementById("go"), title = document.getElementById("title"),
+        to = document.getElementById("to"), msg = document.getElementById("msg"),
+        copy = document.getElementById("copy"), note = document.getElementById("note");
+    var url = "";
+    if (p.s) {
+      var n = clean(p.s), body = p.b || "";
+      url = "sms:" + n + (body ? "?&body=" + encodeURIComponent(body) : "");
+      title.textContent = "Text ready to send";
+      to.textContent = "To " + pretty(n);
+      if (body) { msg.textContent = body; msg.classList.remove("hide"); copy.classList.remove("hide"); }
+      go.textContent = "Open Messages";
+    } else if (p.c) {
+      var c = clean(p.c);
+      url = "tel:" + c;
+      title.textContent = "Call " + pretty(c);
+      go.textContent = "Call now";
+      note.textContent = "Then come back to your sheet and check it off.";
+    } else {
+      title.textContent = "Nothing to open";
+      go.classList.add("hide");
+      note.textContent = "Open this from the Text or Call link in your Quote Follow-Up System sheet.";
+      return;
+    }
+    go.href = url;
+    copy.addEventListener("click", function () {
+      var t = msg.textContent;
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject())
+        .then(function () { copy.textContent = "Copied"; })
+        .catch(function () { copy.textContent = "Press and hold the message to copy"; });
+    });
+    // Try to open the app right away; the button stays as a backup.
+    setTimeout(function () { window.location.href = url; }, 150);
+  })();
+</script>
+</body>
+</html>
